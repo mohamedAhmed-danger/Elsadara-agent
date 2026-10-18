@@ -24,6 +24,7 @@ class Config:
 
     # Pagination Defaults
     ITEMS_PER_PAGE = int(os.getenv("ITEMS_PER_PAGE", 10))
+    MAX_BUNDLES = int(os.getenv("MAX_BUNDLES"))
 
     # Qdrant Vector Database
     QDRANT_URL = os.getenv("QDRANT_URL")

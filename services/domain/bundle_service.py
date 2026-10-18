@@ -1,14 +1,15 @@
 import logging
 from sqlalchemy.exc import IntegrityError
 from models.models import Bundle, db
-
+from config import Config
 logger = logging.getLogger(__name__)
+
+MAX_BUNDLES = Config.MAX_BUNDLES
 
 DUPLICATE_BUNDLE_MSG = "يوجد باقة أخرى بنفس هذا الاسم"
 BUNDLE_REQUIRED_MSG = "اسم الباقة مطلوب"
-BUNDLE_LIMIT_REACHED_MSG = "عذراً، الحد الأقصى للباقات هو 5 باقات فقط"
+BUNDLE_LIMIT_REACHED_MSG = f"عذراً، الحد الأقصى للباقات هو {MAX_BUNDLES} باقات فقط"
 INVALID_PRICE_MSG = "سعر الباقة غير صحيح"
-
 
 class BundleService:
     def __init__(self, bundle_id=None, bundle=None):
@@ -43,8 +44,8 @@ class BundleService:
 
             if price_val is None or price_val < 0:
                 return None, INVALID_PRICE_MSG
-
-            if Bundle.query.count() >= 5:
+            
+            if Bundle.query.count() >= MAX_BUNDLES:
                 return None, BUNDLE_LIMIT_REACHED_MSG
 
             if Bundle.query.filter_by(name=name).first():
@@ -172,7 +173,10 @@ class BundleService:
         except Exception:
             logger.exception("[BundleService.get_all_bundles] failed")
             return []
-
+    @staticmethod
+    def can_add_bundle():
+        """True while the bundle count is below MAX_BUNDLES."""
+        return Bundle.query.count() < MAX_BUNDLES
     @staticmethod
     def get_bundles_formatted_context():
         """Bundles as text for the LLM prompt (includes patient instructions)."""

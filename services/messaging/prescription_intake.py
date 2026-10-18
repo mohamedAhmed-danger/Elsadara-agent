@@ -4,7 +4,6 @@ import uuid
 from typing import Optional, Tuple
 
 from services.messaging.ocr_service import analyze_prescription_image
-from services.messaging.client_service import ClientService
 from services.domain.inquiry_service import InquiryService
 from utils.usage_calculator import calc_total_usage
 from services.shared.subscription_consumer import consume_subscription
@@ -79,6 +78,35 @@ def _handle_non_prescription(message, ocr_usage: dict) -> dict:
     trace_logger.step(
         "Prescription Decision: Non-Prescription",
         input_data={"is_prescription": False, "agent_text": agent_text},
+    )
+    return {"mode": "agent", "text": agent_text, "ocr_usage": ocr_usage}
+
+
+def _handle_offer_or_bundle(ocr_result, ocr_usage: dict) -> dict:
+    """Routes lab offer/bundle flyers to the agent with an explicit label (name + price only)."""
+    offers = [o for o in ocr_result.offers if o.name and o.name.strip()]
+
+    if offers:
+        offers_lines = "\n".join(
+            f"- {o.name.strip()} | Price on flyer: {o.price.strip() if o.price else 'not shown'}"
+            for o in offers
+        )
+    else:
+        offers_lines = "- (offer name could not be read)"
+
+    agent_text = (
+        "[IMAGE TYPE: LAB OFFER / BUNDLE FLYER - not a doctor's prescription]\n"
+        f"Offers on the flyer:\n{offers_lines}\n"
+        "The customer sent this flyer and is asking about this offer. Look it up by name in the "
+        "lab's own data and explain its details, included tests, current price, and preparation. "
+        "If the lab's data doesn't have it or the price differs, say so; do not invent contents or prices."
+    )
+    trace_logger.step(
+        "Prescription Decision: Offer/Bundle Routed to Agent",
+        input_data={
+            "status": "OFFER_BUNDLE",
+            "offers": [{"name": o.name, "price": o.price} for o in offers],
+        },
     )
     return {"mode": "agent", "text": agent_text, "ocr_usage": ocr_usage}
 
@@ -166,12 +194,21 @@ def _handle_reviewed_prescription(ocr_result, ocr_usage: dict) -> dict:
     )
     return {"mode": "agent", "text": agent_text, "ocr_usage": ocr_usage}
 
+
 def _image_result(status: str, ocr_result=None) -> dict:
-    """status: "valid" | "pending" | "spam"."""
+    """status: "valid" | "pending" | "spam" | "offer"."""
     tests = []
+    offers = []
     if ocr_result:
         tests = [t.name for t in ocr_result.tests if t.name]
-    return {"status": status, "tests": tests}
+        if status == "offer":
+            offers = [
+                {"name": o.name.strip(), "price": (o.price or "").strip() or None}
+                for o in ocr_result.offers
+                if o.name and o.name.strip()
+            ]
+    return {"status": status, "tests": tests, "offers": offers}
+
 
 def extract_prescription_payload(image_bytes: bytes, message, page) -> dict:
     """
@@ -224,10 +261,14 @@ def extract_prescription_payload(image_bytes: bytes, message, page) -> dict:
             "[PRESCRIPTION OCR RESULT]\n"
             "   Sender ID:        %s\n"
             "   Is Prescription:  %s\n"
+            "   Is Offer/Bundle:  %s\n"
+            "   Offers Found:     %s\n"
             "   Tests Found:      %s\n"
             "   Tokens Used:      %s",
             message.sender_id,
             ocr_result.is_prescription,
+            ocr_result.is_offer_or_bundle,
+            [f"{o.name} - {o.price}" for o in ocr_result.offers],
             [f"{t.name} ({t.confidence:.2f})" for t in ocr_result.tests],
             ocr_usage.get("total_tokens", 0) if ocr_usage else 0,
         )
@@ -235,10 +276,23 @@ def extract_prescription_payload(image_bytes: bytes, message, page) -> dict:
         try:
             tests_list = getattr(ocr_result, "tests", [])
             avg_conf = (sum([t.confidence for t in tests_list]) / max(len(tests_list), 1) * 100) if tests_list else 0.0
+
+            if not ocr_result.is_prescription:
+                summary_status = "NON_PRESCRIPTION"
+            elif ocr_result.is_offer_or_bundle:
+                summary_status = "OFFER_BUNDLE"
+            else:
+                summary_status = "SUCCESS"
+
+            if ocr_result.is_offer_or_bundle:
+                recognized_services = [f"{o.name} - {o.price or 'no price'}" for o in ocr_result.offers]
+            else:
+                recognized_services = [f"{t.name} ({t.confidence:.2f})" for t in tests_list]
+
             ocr_summary_data = {
-                "status": "SUCCESS" if ocr_result.is_prescription else "NON_PRESCRIPTION",
-                "extracted_text": getattr(ocr_result, "raw_text", ""),
-                "recognized_services": [f"{t.name} ({t.confidence:.2f})" for t in tests_list],
+                "status": summary_status,
+                "extracted_text": getattr(ocr_result, "extracted_text", ""),
+                "recognized_services": recognized_services,
                 "confidence_score": round(avg_conf, 1),
             }
             trace_logger.log_production_summary(
@@ -253,13 +307,20 @@ def extract_prescription_payload(image_bytes: bytes, message, page) -> dict:
         except Exception as summary_err:
             logger.exception("[prescription_intake] Production summary logging failed: %s", summary_err)
 
-                # Step A: Classification check (not a prescription / spam)
+        # Step A: Classification check (not a prescription / spam)
         if not ocr_result.is_prescription:
             payload = _handle_non_prescription(message, ocr_usage)
             payload["image_result"] = _image_result("spam")
             return payload
 
-        # Step B: Confidence check & persistence
+        # Step B: Lab offer / bundle flyer -> straight to agent with a clear label.
+        # Skips inquiry persistence, confidence check and the doctor-review email on purpose.
+        if ocr_result.is_offer_or_bundle:
+            payload = _handle_offer_or_bundle(ocr_result, ocr_usage)
+            payload["image_result"] = _image_result("offer", ocr_result)
+            return payload
+
+        # Step C: Standard prescription: confidence check & persistence
         pending = _determine_prescription_pending(ocr_result)
         min_confidence = _save_inquiry_record(message, page, filename, ocr_result, pending)
 
@@ -268,11 +329,11 @@ def extract_prescription_payload(image_bytes: bytes, message, page) -> dict:
             payload["image_result"] = _image_result("pending")
             return payload
 
-        # Step C: Reviewed flow -> ALL tests >= 0.80
+        # Step D: Reviewed flow -> ALL tests >= 0.85
         payload = _handle_reviewed_prescription(ocr_result, ocr_usage)
         payload["image_result"] = _image_result("valid", ocr_result)
         return payload
-    
+
     except Exception as e:
         logger.exception(
             "[extract_prescription_payload] Error | sender_id=%s", message.sender_id,

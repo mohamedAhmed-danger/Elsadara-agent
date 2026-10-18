@@ -3,7 +3,7 @@
 {% block title %}صحة النظام والموارد — معمل صدارة{% endblock %}
 
 {% block topbar_title %}صحة النظام والموارد التشغيلية{% endblock %}
-{% block topbar_sub %}متابعة حالة قاعدة البيانات، استهلاك السيرفر، واستجابة الخدمات في الوقت الفعلي{% endblock %}
+{% block topbar_sub %}متابعة حالة قاعدة البيانات، استهلاك السيرفر، واستهلاك المشروع في الوقت الفعلي{% endblock %}
 
 {% block topbar_actions %}
 <button id="refreshHealthBtn" onclick="fetchHealthData()" class="btn btn-outline glass-btn">
@@ -42,10 +42,89 @@
   </div>
 </div>
 
-<!-- ── System Metrics & Gauges Grid ────────────────────────── -->
+<!-- ── SERVER (whole machine) ──────────────────────────────── -->
+<h3 class="glass-card-heading mb-3">
+  <i data-lucide="server" class="heading-icon"></i>
+  السيرفر (الجهاز بالكامل)
+</h3>
 <div class="health-grid mb-4">
 
-  <!-- Database Card -->
+  <!-- Server CPU -->
+  <div class="glass-card health-metric-card">
+    <div class="health-card-header">
+      <div class="health-card-icon ram-icon">
+        <i data-lucide="gauge"></i>
+      </div>
+      <div>
+        <h3 class="health-card-title">المعالج (CPU)</h3>
+        <p class="health-card-sub">استهلاك المعالج للسيرفر كله</p>
+      </div>
+      <div class="status-indicator-dot" id="cpuStatusDot"></div>
+    </div>
+    <div class="health-card-body">
+      <div class="metric-big-num" id="cpuPercent">0%</div>
+      <div class="metric-label">نسبة استهلاك المعالج</div>
+      <div class="progress-bar-container mt-3">
+        <div class="progress-bar-fill ram-progress" id="cpuProgressBar" style="width: 0%;"></div>
+      </div>
+      <div class="metric-footer-text" id="cpuFooterText">استهلاك طبيعي للمعالج</div>
+    </div>
+  </div>
+
+  <!-- Server RAM -->
+  <div class="glass-card health-metric-card">
+    <div class="health-card-header">
+      <div class="health-card-icon ram-icon">
+        <i data-lucide="cpu"></i>
+      </div>
+      <div>
+        <h3 class="health-card-title">الذاكرة (RAM)</h3>
+        <p class="health-card-sub" id="ramDetail">0 MB / 0 MB</p>
+      </div>
+      <div class="status-indicator-dot" id="ramStatusDot"></div>
+    </div>
+    <div class="health-card-body">
+      <div class="metric-big-num" id="ramPercent">0%</div>
+      <div class="metric-label">ذاكرة السيرفر كله (كل الخدمات)</div>
+      <div class="progress-bar-container mt-3">
+        <div class="progress-bar-fill ram-progress" id="ramProgressBar" style="width: 0%;"></div>
+      </div>
+      <div class="metric-footer-text" id="ramFooterText">استهلاك طبيعي للذاكرة</div>
+    </div>
+  </div>
+
+  <!-- Server Disk -->
+  <div class="glass-card health-metric-card">
+    <div class="health-card-header">
+      <div class="health-card-icon disk-icon">
+        <i data-lucide="hard-drive"></i>
+      </div>
+      <div>
+        <h3 class="health-card-title">مساحة التخزين (Disk)</h3>
+        <p class="health-card-sub" id="diskDetail">المساحة المتاحة: 0 GB</p>
+      </div>
+      <div class="status-indicator-dot" id="diskStatusDot"></div>
+    </div>
+    <div class="health-card-body">
+      <div class="metric-big-num" id="diskPercent">0%</div>
+      <div class="metric-label">نسبة شغل قرص السيرفر</div>
+      <div class="progress-bar-container mt-3">
+        <div class="progress-bar-fill disk-progress" id="diskProgressBar" style="width: 0%;"></div>
+      </div>
+      <div class="metric-footer-text" id="diskFooterText">تخزين آمن ووفير</div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ── PROJECT (this container only) ───────────────────────── -->
+<h3 class="glass-card-heading mb-3">
+  <i data-lucide="box" class="heading-icon"></i>
+  المشروع (هذا التطبيق فقط)
+</h3>
+<div class="health-grid mb-4">
+
+  <!-- Database -->
   <div class="glass-card health-metric-card">
     <div class="health-card-header">
       <div class="health-card-icon db-icon">
@@ -67,47 +146,44 @@
     </div>
   </div>
 
-  <!-- Memory (RAM) Card -->
+  <!-- App memory (container) -->
   <div class="glass-card health-metric-card">
     <div class="health-card-header">
       <div class="health-card-icon ram-icon">
-        <i data-lucide="cpu"></i>
+        <i data-lucide="memory-stick"></i>
       </div>
       <div>
-        <h3 class="health-card-title">الذاكرة العشوائية (RAM)</h3>
-        <p class="health-card-sub" id="ramDetail">0 MB / 0 MB</p>
+        <h3 class="health-card-title">ذاكرة التطبيق</h3>
+        <p class="health-card-sub" id="appRamDetail">—</p>
       </div>
-      <div class="status-indicator-dot" id="ramStatusDot"></div>
+      <div class="status-indicator-dot" id="appRamStatusDot"></div>
     </div>
     <div class="health-card-body">
-      <div class="metric-big-num" id="ramPercent">0%</div>
-      <div class="metric-label">نسبة استهلاك الذاكرة</div>
+      <div class="metric-big-num" id="appRamValue">—</div>
+      <div class="metric-label" id="appRamLabel">الذاكرة المستخدمة من الـ container</div>
       <div class="progress-bar-container mt-3">
-        <div class="progress-bar-fill ram-progress" id="ramProgressBar" style="width: 0%;"></div>
+        <div class="progress-bar-fill ram-progress" id="appRamProgressBar" style="width: 0%;"></div>
       </div>
-      <div class="metric-footer-text" id="ramFooterText">استهلاك طبيعي للذاكرة</div>
+      <div class="metric-footer-text" id="appRamFooterText">—</div>
     </div>
   </div>
 
-  <!-- Disk Storage Card -->
+  <!-- Uploads storage -->
   <div class="glass-card health-metric-card">
     <div class="health-card-header">
       <div class="health-card-icon disk-icon">
-        <i data-lucide="hard-drive"></i>
+        <i data-lucide="folder-open"></i>
       </div>
       <div>
-        <h3 class="health-card-title">مساحة التخزين (Disk)</h3>
-        <p class="health-card-sub" id="diskDetail">المساحة المتاحة: 0 GB</p>
+        <h3 class="health-card-title">مرفقات التطبيق (Uploads)</h3>
+        <p class="health-card-sub" id="uploadsDetail">0 ملف</p>
       </div>
-      <div class="status-indicator-dot" id="diskStatusDot"></div>
+      <div class="status-indicator-dot" id="uploadsStatusDot"></div>
     </div>
     <div class="health-card-body">
-      <div class="metric-big-num" id="diskPercent">0%</div>
-      <div class="metric-label">نسبة شغل القرص الصلب</div>
-      <div class="progress-bar-container mt-3">
-        <div class="progress-bar-fill disk-progress" id="diskProgressBar" style="width: 0%;"></div>
-      </div>
-      <div class="metric-footer-text" id="diskFooterText">تخزين آمن ووفير</div>
+      <div class="metric-big-num" id="uploadsSize">0 <small>MB</small></div>
+      <div class="metric-label">حجم الصور والمرفقات المحفوظة</div>
+      <div class="metric-footer-text mt-3" id="uploadsFooterText">—</div>
     </div>
   </div>
 
@@ -216,6 +292,26 @@
 
 {% block scripts %}
 <script>
+const WARN_THRESHOLD = 85;
+const GOOD_BAR = 'linear-gradient(90deg, #3b82f6, #10b981)';
+const WARN_BAR = 'var(--red-500)';
+
+function setBar(barId, dotId, percent, warnAt) {
+  const bar = document.getElementById(barId);
+  const dot = document.getElementById(dotId);
+  const value = Math.max(0, Math.min(percent || 0, 100));
+  bar.style.width = value + '%';
+  const warn = value > (warnAt || WARN_THRESHOLD);
+  bar.style.background = warn ? WARN_BAR : GOOD_BAR;
+  dot.className = 'status-indicator-dot ' + (warn ? 'dot-warning' : 'dot-online');
+  return warn;
+}
+
+function showCount(id, value) {
+  // null means the count query failed, so show a dash instead of a misleading 0
+  document.getElementById(id).innerText = (value === null || value === undefined) ? '—' : value;
+}
+
 async function fetchHealthData() {
   const refreshIcon = document.getElementById('refreshIcon');
   if (refreshIcon) refreshIcon.classList.add('spin-anim');
@@ -223,6 +319,8 @@ async function fetchHealthData() {
   try {
     const res = await fetch("{{ url_for('health.health_api_status') }}");
     const data = await res.json();
+    const sys = data.system;
+    const app = data.app || {};
 
     // 1. Overall status
     const isHealthy = data.overall_status === 'healthy';
@@ -249,11 +347,27 @@ async function fetchHealthData() {
     }
 
     // Time & Uptime
-    const now = new Date();
-    document.getElementById('lastUpdatedTime').innerText = now.toLocaleTimeString('ar-EG');
-    document.getElementById('appUptime').innerText = data.system.uptime_str || 'نشط';
+    document.getElementById('lastUpdatedTime').innerText = new Date().toLocaleTimeString('ar-EG');
+    document.getElementById('appUptime').innerText = sys.uptime_str || 'نشط';
 
-    // 2. Database
+    // 2. SERVER: CPU
+    document.getElementById('cpuPercent').innerText = sys.cpu_usage + '%';
+    const cpuWarn = setBar('cpuProgressBar', 'cpuStatusDot', sys.cpu_usage);
+    document.getElementById('cpuFooterText').innerText = cpuWarn ? 'استهلاك مرتفع للمعالج!' : 'استهلاك طبيعي للمعالج';
+
+    // 3. SERVER: RAM
+    document.getElementById('ramPercent').innerText = sys.memory_percent + '%';
+    document.getElementById('ramDetail').innerText = `${sys.memory_used_mb} MB / ${sys.memory_total_mb} MB`;
+    const ramWarn = setBar('ramProgressBar', 'ramStatusDot', sys.memory_percent);
+    document.getElementById('ramFooterText').innerText = ramWarn ? 'استهلاك مرتفع للذاكرة!' : 'استهلاك طبيعي ومستقر للذاكرة';
+
+    // 4. SERVER: Disk
+    document.getElementById('diskPercent').innerText = sys.disk_percent + '%';
+    document.getElementById('diskDetail').innerText = `المساحة المتاحة: ${sys.disk_free_gb} GB من أصل ${sys.disk_total_gb} GB`;
+    const diskWarn = setBar('diskProgressBar', 'diskStatusDot', sys.disk_percent, 90);
+    document.getElementById('diskFooterText').innerText = diskWarn ? 'مساحة القرص قاربت على الامتلاء!' : 'تخزين آمن ووفير';
+
+    // 5. PROJECT: Database
     document.getElementById('dbLatency').innerHTML = `${data.database.latency_ms} <small>ms</small>`;
     document.getElementById('dbEngine').innerText = data.database.engine.toUpperCase() + " Engine";
     const dbDot = document.getElementById('dbStatusDot');
@@ -265,40 +379,51 @@ async function fetchHealthData() {
       document.getElementById('dbStatusDetails').innerText = 'تعذر الاتصال بقاعدة البيانات!';
     }
 
-    // 3. RAM
-    document.getElementById('ramPercent').innerText = data.system.memory_percent + '%';
-    document.getElementById('ramDetail').innerText = `${data.system.memory_used_mb} MB / ${data.system.memory_total_mb} MB`;
-    const ramBar = document.getElementById('ramProgressBar');
-    ramBar.style.width = data.system.memory_percent + '%';
-    const ramDot = document.getElementById('ramStatusDot');
-    if (data.system.memory_percent > 85) {
-      ramBar.style.background = 'var(--red-500)';
-      ramDot.className = 'status-indicator-dot dot-warning';
-      document.getElementById('ramFooterText').innerText = 'استهلاك مرتفع للذاكرة!';
+    // 6. PROJECT: App memory (container)
+    const appRamValue = document.getElementById('appRamValue');
+    const appRamDetail = document.getElementById('appRamDetail');
+    const appRamLabel = document.getElementById('appRamLabel');
+    const appRamFooter = document.getElementById('appRamFooterText');
+    const rss = app.process_rss_mb !== null && app.process_rss_mb !== undefined ? app.process_rss_mb : 0;
+
+    if (app.memory_used_mb === null || app.memory_used_mb === undefined) {
+      appRamValue.innerHTML = `${rss} <small>MB</small>`;
+      appRamDetail.innerText = 'تعذر قراءة ذاكرة الـ container';
+      appRamLabel.innerText = 'ذاكرة العملية الحالية فقط';
+      setBar('appRamProgressBar', 'appRamStatusDot', 0);
+      appRamFooter.innerText = 'بيانات الـ cgroup غير متاحة في هذه البيئة';
+    } else if (app.memory_percent === null || app.memory_percent === undefined) {
+      appRamValue.innerHTML = `${app.memory_used_mb} <small>MB</small>`;
+      appRamDetail.innerText = `العملية الحالية: ${rss} MB`;
+      appRamLabel.innerText = 'الذاكرة المستخدمة من الـ container';
+      setBar('appRamProgressBar', 'appRamStatusDot', 0);
+      appRamFooter.innerText = 'الـ container بدون حد أقصى للذاكرة (mem_limit)';
     } else {
-      ramBar.style.background = 'linear-gradient(90deg, #3b82f6, #10b981)';
-      ramDot.className = 'status-indicator-dot dot-online';
-      document.getElementById('ramFooterText').innerText = 'استهلاك طبيعي ومستقر للذاكرة';
+      appRamValue.innerText = app.memory_percent + '%';
+      appRamDetail.innerText = `${app.memory_used_mb} MB / ${app.memory_limit_mb} MB`;
+      appRamLabel.innerText = 'نسبة من الحد الأقصى للـ container';
+      const appWarn = setBar('appRamProgressBar', 'appRamStatusDot', app.memory_percent);
+      appRamFooter.innerText = appWarn ? 'التطبيق قارب على حد الذاكرة!' : 'استهلاك طبيعي للتطبيق';
     }
 
-    // 4. Disk
-    document.getElementById('diskPercent').innerText = data.system.disk_percent + '%';
-    document.getElementById('diskDetail').innerText = `المساحة المتاحة: ${data.system.disk_free_gb} GB من أصل ${data.system.disk_total_gb} GB`;
-    const diskBar = document.getElementById('diskProgressBar');
-    diskBar.style.width = data.system.disk_percent + '%';
-    document.getElementById('diskStatusDot').className = 'status-indicator-dot dot-online';
+    // 7. PROJECT: Uploads
+    document.getElementById('uploadsSize').innerHTML = `${app.uploads_size_mb || 0} <small>MB</small>`;
+    document.getElementById('uploadsDetail').innerText = `${app.uploads_files || 0} ملف`;
+    const uploadsOk = data.storage.uploads_dir_exists && data.storage.uploads_writable;
+    document.getElementById('uploadsStatusDot').className = 'status-indicator-dot ' + (uploadsOk ? 'dot-online' : 'dot-warning');
+    document.getElementById('uploadsFooterText').innerText = uploadsOk ? 'المجلد جاهز للكتابة' : 'المجلد غير موجود أو بدون صلاحية كتابة';
 
-    // 5. Entity Counts
-    document.getElementById('cntBookings').innerText = data.counts.bookings || 0;
-    document.getElementById('cntInquiries').innerText = data.counts.inquiries || 0;
-    document.getElementById('cntComplaints').innerText = data.counts.complaints || 0;
-    document.getElementById('cntServices').innerText = data.counts.services || 0;
-    document.getElementById('cntLabs').innerText = data.counts.laboratories || 0;
-    document.getElementById('cntUsers').innerText = data.counts.users || 0;
+    // 8. Entity Counts
+    showCount('cntBookings', data.counts.bookings);
+    showCount('cntInquiries', data.counts.inquiries);
+    showCount('cntComplaints', data.counts.complaints);
+    showCount('cntServices', data.counts.services);
+    showCount('cntLabs', data.counts.laboratories);
+    showCount('cntUsers', data.counts.users);
 
-    // 6. System & Storage info
-    document.getElementById('pythonVer').innerText = 'Python ' + data.system.python_version;
-    document.getElementById('osInfo').innerText = data.system.os_info;
+    // 9. System & Storage info
+    document.getElementById('pythonVer').innerText = 'Python ' + sys.python_version;
+    document.getElementById('osInfo').innerText = sys.os_info;
 
     const storageChip = document.getElementById('storageStatusChip');
     if (data.storage.uploads_writable) {

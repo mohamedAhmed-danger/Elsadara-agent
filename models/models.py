@@ -33,8 +33,8 @@ class Laboratory(db.Model):
     __tablename__ = 'laboratories'
     id = db.Column(db.Integer, primary_key=True) # Incremental ID
     name = db.Column(db.String(100), nullable=False) # Name of the laboratory (used for agent prompt)
-    location = db.Column(db.String(100), nullable=False) # Location of the laboratory (used for agent prompt)
-    description = db.Column(db.String(200), nullable=True) # Description, work hours, or details (used for agent prompt)
+    location = db.Column(db.TEXT, nullable=False) # Location of the laboratory (used for agent prompt)
+    description = db.Column(db.TEXT, nullable=True) # Description, work hours, or details (used for agent prompt)
 
     # Relationships
     subscription = db.relationship('Subscription', backref='laboratory', uselist=False, lazy=True)

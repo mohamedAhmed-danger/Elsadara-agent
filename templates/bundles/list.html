@@ -5,15 +5,15 @@
 {% block topbar_sub %}قائمة الباقات والعروض المتاحة لمنظومة المعمل{% endblock %}
 
 {% block topbar_actions %}
-  {% if bundles|length < 5 %}
+  {% if bundles|length < max_bundles %}
     <a href="{{ url_for('bundle.add_bundle') }}" class="btn btn-primary">
       <i data-lucide="plus-circle"></i>
-      <span>إضافة باقة جديدة ({{ bundles|length }}/5)</span>
+      <span>إضافة باقة جديدة ({{ bundles|length }}/{{ max_bundles }})</span>
     </a>
   {% else %}
     <button class="btn btn-secondary" disabled>
       <i data-lucide="lock"></i>
-      <span>الحد الأقصى (5/5)</span>
+      <span>الحد الأقصى ({{ max_bundles }}/{{ max_bundles }})</span>
     </button>
   {% endif %}
 {% endblock %}
@@ -87,8 +87,8 @@
 </style>
 
 <div class="bundles-summary">
-  <span><strong>{{ bundles|length }}</strong> من 5 باقات</span>
-  <div class="bar"><span style="width: {{ (bundles|length / 5 * 100)|round|int }}%;"></span></div>
+  <span><strong>{{ bundles|length }}</strong> من {{ max_bundles }} باقات</span>
+  <div class="bar"><span style="width: {{ (bundles|length / max_bundles * 100)|round|int }}%;"></span></div>
 </div>
 
 {% if bundles %}

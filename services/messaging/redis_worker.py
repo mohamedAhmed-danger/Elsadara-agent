@@ -263,6 +263,11 @@ def _finish_processing(
     )
     return False
 
+
+# ============================================================================
+# Agent Input Builder
+# ============================================================================
+
 def build_agent_text(entries: list[dict]) -> str:
     """Builds the agent's input: user texts and numbered images, in their real arrival order."""
     lines: list[str] = []
@@ -274,11 +279,25 @@ def build_agent_text(entries: list[dict]) -> str:
         if image:
             image_no += 1
             status = image.get("status")
+
             if status == "valid":
                 tests = ", ".join(image.get("tests", []))
                 lines.append(f"[Image #{image_no} - OCR Extracted Tests]: {tests}")
+
             elif status == "pending":
                 lines.append(f"[Image #{image_no} - Prescription detected but unclear]")
+
+            elif status == "offer":
+                lines.append(f"[Image #{image_no} - LAB OFFER / BUNDLE FLYER]")
+                offers = image.get("offers") or []
+                if offers:
+                    for offer in offers:
+                        lines.append(
+                            f"- {offer['name']} | Price on flyer: {offer.get('price') or 'not shown'}"
+                        )
+                else:
+                    lines.append("- (offer name could not be read)")
+
             else:
                 lines.append(f"[Image #{image_no} - spam or irrelevant]")
 
@@ -286,6 +305,8 @@ def build_agent_text(entries: list[dict]) -> str:
             lines.append(f"[User text]: {entry['text']}")
 
     return "\n".join(lines)
+
+
 # ============================================================================
 # Process Conversation
 # ============================================================================

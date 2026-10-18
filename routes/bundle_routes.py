@@ -1,17 +1,23 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash
-from services.domain.bundle_service import BundleService
-
+from services.domain.bundle_service import (
+    BundleService, MAX_BUNDLES, BUNDLE_LIMIT_REACHED_MSG,
+)
 bundle_bp = Blueprint("bundle", __name__, url_prefix="/bundles")
 
 
 @bundle_bp.route("/", methods=["GET"])
 def list_bundles():
     bundles = BundleService.get_all_bundles()
-    return render_template("bundles/list.html", bundles=bundles)
+    return render_template(
+        "bundles/list.html", bundles=bundles, max_bundles=MAX_BUNDLES
+    )
 
 
 @bundle_bp.route("/add", methods=["GET", "POST"])
 def add_bundle():
+    if not BundleService.can_add_bundle():
+        flash(BUNDLE_LIMIT_REACHED_MSG, "danger")
+        return redirect(url_for("bundle.list_bundles"))
     if request.method == "POST":
         name = request.form.get("name")
         price = request.form.get("price")
